@@ -50,8 +50,7 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
           restSeconds: templateEx?.restSeconds || 60,
           sets: logEx.sets.map((s) => ({
             type: (s as any).type || 'working',
-            repsMin: (s as any).repsMin !== undefined ? (s as any).repsMin : s.reps,
-            repsMax: (s as any).repsMax !== undefined ? (s as any).repsMax : s.reps,
+            reps: s.reps,
             toFailure: (s as any).toFailure || false,
           })),
         };
@@ -129,7 +128,7 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
         if (ex.id !== exerciseId) return ex;
         return {
           ...ex,
-          sets: [...ex.sets, { type: 'working', repsMin: 8, repsMax: 12, toFailure: false }],
+          sets: [...ex.sets, { type: 'working', reps: 10, toFailure: false }],
         };
       })
     );
@@ -181,13 +180,13 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
     });
   };
 
-  const updateReps = (exerciseId: string, setIndex: number, field: 'repsMin' | 'repsMax', val: number) => {
+  const updateReps = (exerciseId: string, setIndex: number, val: number) => {
     setCurrentExercises((prev) =>
       prev.map((ex) => {
         if (ex.id !== exerciseId) return ex;
         return {
           ...ex,
-          sets: ex.sets.map((s, i) => i === setIndex ? { ...s, [field]: val } : s),
+          sets: ex.sets.map((s, i) => i === setIndex ? { ...s, reps: val } : s),
         };
       })
     );
@@ -221,9 +220,9 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
         sets: ex.sets.map((s, i) => ({
           setIndex: i,
           weight: setWeights[`${ex.id}_${i}`] || 0,
-          reps: s.repsMax,
-          repsMin: s.repsMin,
-          repsMax: s.repsMax,
+          reps: s.reps,
+          repsMin: s.reps,
+          repsMax: s.reps,
           type: s.type,
           toFailure: s.toFailure,
           completed: checkedSets.has(`${ex.id}_${i}`),
@@ -362,7 +361,7 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
                 <div style={{ marginTop: 16 }} className="fade-in">
                   <div className="divider" />
                   <div style={{ display: 'grid', gridTemplateColumns: '24px 76px 1fr 76px 36px 28px', gap: 8, padding: '0 4px', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
-                    <span>#</span><span>סוג</span><span>טווח חזרות</span><span>משקל</span><span>✓</span><span></span>
+                    <span>#</span><span>סוג</span><span>חזרות</span><span>משקל</span><span>✓</span><span></span>
                   </div>
                   
                   {ex.sets.map((s, i) => {
@@ -385,23 +384,14 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
                           {s.type === 'warmup' ? <span className="badge badge-orange" style={{ padding: '2px 6px' }}>חימום</span> : <span className="badge badge-blue" style={{ padding: '2px 6px' }}>עבודה</span>}
                         </span>
                         
-                        {/* Reps Min/Max Inputs */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, direction: 'ltr', justifyContent: 'center' }}>
+                        {/* Reps Input */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
                           <input
                             className="input"
                             type="number"
-                            style={{ width: 38, padding: '2px 4px', fontSize: 12, height: 26, background: 'var(--bg-input)', border: '1px solid var(--border)', textAlign: 'center' }}
-                            value={s.repsMin}
-                            onChange={(e) => updateReps(ex.id, i, 'repsMin', parseInt(e.target.value) || 0)}
-                            disabled={isChecked}
-                          />
-                          <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>-</span>
-                          <input
-                            className="input"
-                            type="number"
-                            style={{ width: 38, padding: '2px 4px', fontSize: 12, height: 26, background: 'var(--bg-input)', border: '1px solid var(--border)', textAlign: 'center' }}
-                            value={s.repsMax}
-                            onChange={(e) => updateReps(ex.id, i, 'repsMax', parseInt(e.target.value) || 0)}
+                            style={{ width: 50, padding: '2px 4px', fontSize: 12, height: 26, background: 'var(--bg-input)', border: '1px solid var(--border)', textAlign: 'center' }}
+                            value={s.reps}
+                            onChange={(e) => updateReps(ex.id, i, parseInt(e.target.value) || 0)}
                             disabled={isChecked}
                           />
                         </div>

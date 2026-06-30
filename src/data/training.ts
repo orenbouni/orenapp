@@ -1,7 +1,6 @@
 export interface SetDefinition {
   type: 'warmup' | 'working';
-  repsMin: number;
-  repsMax: number;
+  reps: number;
   toFailure: boolean;
 }
 
@@ -49,12 +48,12 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'גב',
       spritePos: '0% 0%',
       sets: [
-        { type: 'warmup', repsMin: 12, repsMax: 12, toFailure: false },
-        { type: 'warmup', repsMin: 10, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: true },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: true },
+        { type: 'warmup', reps: 12, toFailure: false },
+        { type: 'warmup', reps: 10, toFailure: false },
+        { type: 'working', reps: 8, toFailure: false },
+        { type: 'working', reps: 8, toFailure: false },
+        { type: 'working', reps: 8, toFailure: true },
+        { type: 'working', reps: 8, toFailure: true },
       ],
     },
     {
@@ -66,12 +65,12 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'חזה',
       spritePos: '33.33% 0%',
       sets: [
-        { type: 'warmup', repsMin: 12, repsMax: 12, toFailure: false },
-        { type: 'warmup', repsMin: 10, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: true },
-        { type: 'working', repsMin: 6, repsMax: 8, toFailure: true },
+        { type: 'warmup', reps: 12, toFailure: false },
+        { type: 'warmup', reps: 10, toFailure: false },
+        { type: 'working', reps: 8, toFailure: false },
+        { type: 'working', reps: 8, toFailure: false },
+        { type: 'working', reps: 8, toFailure: true },
+        { type: 'working', reps: 8, toFailure: true },
       ],
     },
     {
@@ -83,8 +82,8 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'גב',
       spritePos: '66.66% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -96,8 +95,8 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'חזה',
       spritePos: '33.33% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -109,9 +108,9 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'כתפיים',
       spritePos: '100% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -123,9 +122,9 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'טרייספס',
       spritePos: '0% 50%',
       sets: [
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: true },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: true },
       ],
     },
     {
@@ -137,9 +136,9 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'בייספס',
       spritePos: '33.33% 50%',
       sets: [
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: true },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: true },
       ],
     },
     {
@@ -151,9 +150,9 @@ export const workoutA: WorkoutPlan = {
       muscleGroup: 'רגליים',
       spritePos: '100% 50%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
   ],
@@ -172,11 +171,11 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'רגליים',
       spritePos: '66.66% 50%',
       sets: [
-        { type: 'warmup', repsMin: 12, repsMax: 12, toFailure: false },
-        { type: 'warmup', repsMin: 10, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: true },
+        { type: 'warmup', reps: 12, toFailure: false },
+        { type: 'warmup', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: true },
       ],
     },
     {
@@ -188,9 +187,9 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'רגליים',
       spritePos: '100% 100%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -202,11 +201,11 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'חזה',
       spritePos: '33.33% 0%',
       sets: [
-        { type: 'warmup', repsMin: 10, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 8, repsMax: 10, toFailure: true },
+        { type: 'warmup', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: true },
       ],
     },
     {
@@ -218,11 +217,11 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'גב',
       spritePos: '0% 0%',
       sets: [
-        { type: 'warmup', repsMin: 10, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 10, toFailure: false },
-        { type: 'working', repsMin: 6, repsMax: 10, toFailure: true },
+        { type: 'warmup', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: false },
+        { type: 'working', reps: 10, toFailure: true },
       ],
     },
     {
@@ -234,8 +233,8 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'חזה',
       spritePos: '33.33% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -247,8 +246,8 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'גב',
       spritePos: '0% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -260,9 +259,9 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'כתפיים',
       spritePos: '100% 0%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: false },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: false },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -274,9 +273,9 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'טרייספס',
       spritePos: '0% 50%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
     {
@@ -288,9 +287,9 @@ export const workoutB: WorkoutPlan = {
       muscleGroup: 'בייספס',
       spritePos: '33.33% 50%',
       sets: [
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
-        { type: 'working', repsMin: 10, repsMax: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
+        { type: 'working', reps: 12, toFailure: true },
       ],
     },
   ],
