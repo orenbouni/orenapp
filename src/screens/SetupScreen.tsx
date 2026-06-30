@@ -4,9 +4,9 @@ export const SetupScreen: React.FC = () => {
   const [copied, setCopied] = useState(false);
 
   const envContent = `VITE_FIREBASE_API_KEY=your-api-key-here
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+VITE_FIREBASE_AUTH_DOMAIN=myfitapp-8226e.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=myfitapp-8226e
+VITE_FIREBASE_STORAGE_BUCKET=myfitapp-8226e.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
 VITE_FIREBASE_APP_ID=your-app-id`;
 
@@ -143,7 +143,7 @@ VITE_FIREBASE_APP_ID=your-app-id`;
 
         {/* Firebase console link */}
         <a
-          href="https://console.firebase.google.com"
+          href="https://console.firebase.google.com/project/myfitapp-8226e/settings/general"
           target="_blank"
           rel="noopener noreferrer"
           style={{
