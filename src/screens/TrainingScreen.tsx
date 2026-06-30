@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { workoutA, workoutB, guidelines, muscleEmoji, type Exercise } from '../data/training';
+import { guidelines, muscleEmoji, type Exercise, type WorkoutPlan } from '../data/training';
 import { DEMO_MODE, localSaveWorkout, localGetWorkouts, type WorkoutLog as LocalWorkoutLog, type ExerciseLog } from '../localStore';
 import { saveWorkoutLog, getUserWorkoutLogs, type WorkoutLog, Timestamp } from '../firebase';
 import type { User } from '../firebase';
 import { format } from 'date-fns';
 
-interface Props { user: User | { uid: string; email: string | null } }
+interface Props {
+  user: User | { uid: string; email: string | null };
+  workoutA: WorkoutPlan;
+  workoutB: WorkoutPlan;
+}
 
-export const TrainingScreen: React.FC<Props> = ({ user }) => {
+export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) => {
   const [workoutType, setWorkoutType] = useState<'A' | 'B'>('A');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [currentExercises, setCurrentExercises] = useState<Exercise[]>([]);
@@ -34,8 +38,27 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
     }
   }, [user.uid]);
 
-  // Restore last exercises layout, notes, and weights for this workout type
+  // Load active session from localStorage OR fallback to last completed session
   useEffect(() => {
+    // 1. Check if there is an active session in progress
+    const activeSessionStr = localStorage.getItem('fittrack_active_workout');
+    if (activeSessionStr) {
+      try {
+        const active = JSON.parse(activeSessionStr);
+        if (active.workoutType === workoutType) {
+          setCurrentExercises(active.exercises);
+          if (active.setWeights) setSetWeights(active.setWeights);
+          if (active.checkedSets) setCheckedSets(new Set(active.checkedSets));
+          if (active.completedExercises) setCompletedExercises(new Set(active.completedExercises));
+          if (active.exerciseNotes) setExerciseNotes(active.exerciseNotes);
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // 2. Otherwise restore from last session log
     const lastLog = pastLogs.find((l) => l.workoutType === workoutType);
     if (lastLog) {
       const restoredExercises: Exercise[] = lastLog.exercises.map((logEx) => {
@@ -80,7 +103,23 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
     setCheckedSets(new Set());
     setCompletedExercises(new Set());
     setExpanded(new Set());
-  }, [workoutType, pastLogs]);
+  }, [workoutType, pastLogs, workout]);
+
+  // Autosave active workout state on any change
+  useEffect(() => {
+    if (currentExercises.length === 0) return;
+    const session = {
+      workoutType,
+      exercises: currentExercises,
+      setWeights,
+      checkedSets: [...checkedSets],
+      completedExercises: [...completedExercises],
+      exerciseNotes,
+      date: format(new Date(), 'yyyy-MM-dd'),
+      completionTime: format(new Date(), 'HH:mm'),
+    };
+    localStorage.setItem('fittrack_active_workout', JSON.stringify(session));
+  }, [currentExercises, setWeights, checkedSets, completedExercises, exerciseNotes, workoutType]);
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -232,6 +271,7 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
         uid: user.uid,
         workoutType,
         date: format(new Date(), 'yyyy-MM-dd'),
+        completionTime: format(new Date(), 'HH:mm'),
         exercises,
         completed: progress >= 100,
       };
@@ -241,6 +281,7 @@ export const TrainingScreen: React.FC<Props> = ({ user }) => {
       } else {
         await saveWorkoutLog({ ...logData, createdAt: Timestamp.now() });
       }
+      localStorage.removeItem('fittrack_active_workout');
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } finally {

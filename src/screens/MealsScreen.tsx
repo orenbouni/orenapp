@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { meals, mealRules } from '../data/meals';
+import { mealRules } from '../data/meals';
 import { DEMO_MODE, localSaveMeal, localGetMealForDate, type MealLog as LocalMealLog } from '../localStore';
 import { saveMealLog, getMealLogForDate, Timestamp } from '../firebase';
 import type { User } from '../firebase';
 import { format } from 'date-fns';
 
-interface Props { user: User | { uid: string; email: string | null } }
+interface Props {
+  user: User | { uid: string; email: string | null };
+  meals: any[];
+}
 
 interface MealState {
   eaten: boolean;
@@ -14,10 +17,10 @@ interface MealState {
   notes: string;
 }
 
-export const MealsScreen: React.FC<Props> = ({ user }) => {
+export const MealsScreen: React.FC<Props> = ({ user, meals }) => {
   const today = format(new Date(), 'yyyy-MM-dd');
   const [mealStates, setMealStates] = useState<MealState[]>(
-    meals.map(() => ({ eaten: false, selectedFoods: [], expanded: false, notes: '' }))
+    meals.map(() => ({ eaten: false, selectedFoods: [] as string[], expanded: false, notes: '' }))
   );
   const [showRules, setShowRules] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -26,6 +29,9 @@ export const MealsScreen: React.FC<Props> = ({ user }) => {
 
   useEffect(() => {
     const loadLog = async () => {
+      setLoading(true);
+      let currentStates = meals.map(() => ({ eaten: false, selectedFoods: [] as string[], expanded: false, notes: '' }));
+      
       let log: LocalMealLog | null = null;
       if (DEMO_MODE) {
         log = localGetMealForDate(today);
@@ -33,15 +39,16 @@ export const MealsScreen: React.FC<Props> = ({ user }) => {
         log = await getMealLogForDate(user.uid, today) as LocalMealLog | null;
       }
       if (log) {
-        setMealStates((prev) => prev.map((s, i) => {
+        currentStates = currentStates.map((s, i) => {
           const ex = log!.meals.find((m) => m.mealIndex === i);
-          return ex ? { ...s, eaten: ex.eaten, selectedFoods: ex.selectedFoods, notes: ex.notes || '' } : s;
-        }));
+          return ex ? { ...s, eaten: ex.eaten, selectedFoods: ex.selectedFoods || ([] as string[]), notes: ex.notes || '' } : s;
+        });
       }
+      setMealStates(currentStates);
       setLoading(false);
     };
     loadLog();
-  }, [user.uid, today]);
+  }, [user.uid, today, meals]);
 
   const toggleEaten = (mealIdx: number) =>
     setMealStates((prev) => prev.map((s, i) => i === mealIdx ? { ...s, eaten: !s.eaten } : s));
@@ -145,11 +152,11 @@ export const MealsScreen: React.FC<Props> = ({ user }) => {
               {state.expanded && (
                 <div style={{ marginTop: 14 }} className="fade-in">
                   <div className="divider" />
-                  {meal.categories.map((cat, cIdx) => (
+                  {meal.categories.map((cat: any, cIdx: number) => (
                     <div key={cIdx} style={{ marginBottom: 16 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>{cat.label}</div>
+                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>{cat.label}</div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {cat.options.map((food) => {
+                        {cat.options.map((food: any) => {
                           const parsedSelected = state.selectedFoods.map(item => {
                             const parts = item.split('|');
                             return { id: parts[0], qty: parts[1] || '' };

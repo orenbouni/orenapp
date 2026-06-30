@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { supplements, sessionLabels } from '../data/supplements';
+import { sessionLabels } from '../data/supplements';
 import { DEMO_MODE, localSaveSupplements, localGetSupplementsForDate } from '../localStore';
 import { saveSupplementLog, getSupplementLogForDate, Timestamp } from '../firebase';
 import type { User } from '../firebase';
 import { format } from 'date-fns';
 
-interface Props { user: User | { uid: string; email: string | null } }
+interface Props {
+  user: User | { uid: string; email: string | null };
+  supplements: any[];
+}
 
 const SESSION_ORDER = ['morning', 'noon', 'evening', 'night'] as const;
 
-export const SupplementsScreen: React.FC<Props> = ({ user }) => {
+export const SupplementsScreen: React.FC<Props> = ({ user, supplements }) => {
   const today = format(new Date(), 'yyyy-MM-dd');
   const [taken, setTaken] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
@@ -112,7 +115,7 @@ export const SupplementsScreen: React.FC<Props> = ({ user }) => {
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>💊 {supp.dosage} • {supp.timingHe}</div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    {supp.sessions.map((s) => <span key={s} className="badge badge-purple" style={{ fontSize: 11 }}>{sessionLabels[s]}</span>)}
+                    {supp.sessions.map((s: any) => <span key={s} className="badge badge-purple" style={{ fontSize: 11 }}>{sessionLabels[s as keyof typeof sessionLabels]}</span>)}
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>

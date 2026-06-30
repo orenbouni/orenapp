@@ -14,6 +14,8 @@ const navItems = [
   { id: 'meals',       label: 'תזונה',     icon: '🥗' },
   { id: 'supplements', label: 'תוספים',    icon: '💊' },
   { id: 'history',     label: 'היסטוריה',  icon: '📊' },
+  { id: 'library',     label: 'ספרייה',    icon: '🔍' },
+  { id: 'profile',     label: 'הגדרות',    icon: '⚙️' },
 ];
 
 export const Navigation: React.FC<NavProps> = ({ activeScreen, onNavigate, user, onLogout, demoMode }) => {

@@ -114,6 +114,7 @@ export interface WorkoutLog {
   exercises: ExerciseLog[];
   createdAt: Timestamp;
   completed: boolean;
+  completionTime?: string; // e.g., "18:45"
 }
 
 export const saveWorkoutLog = async (log: Omit<WorkoutLog, 'id'>) => {
@@ -229,6 +230,26 @@ export const getUserSupplementLogs = (uid: string, callback: (logs: SupplementLo
   return onSnapshot(q, (snap) => {
     callback(snap.docs.map((d) => ({ id: d.id, ...d.data() } as SupplementLog)));
   });
+};
+
+export interface CustomProgram {
+  workoutA: any;
+  workoutB: any;
+  meals: any[];
+  supplements: any[];
+}
+
+export const saveCustomProgram = async (uid: string, program: CustomProgram) => {
+  const userRef = doc(db, 'users', uid);
+  await setDoc(userRef, { customProgram: program }, { merge: true });
+};
+
+export const getCustomProgram = async (uid: string): Promise<CustomProgram | null> => {
+  const userRef = doc(db, 'users', uid);
+  const snap = await getDoc(userRef);
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  return data.customProgram || null;
 };
 
 export { Timestamp };

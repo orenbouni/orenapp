@@ -17,11 +17,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     setError('');
     setLoading(true);
     try {
+      const formattedEmail = email.includes('@') ? email : `${email.trim()}@myfitapp.com`;
       if (mode === 'login') {
-        await login(email, password);
+        await login(formattedEmail, password);
       } else {
-        const { user } = await register(email, password);
-        await createUserProfile(user.uid, user.email || email);
+        const { user } = await register(formattedEmail, password);
+        await createUserProfile(user.uid, user.email || formattedEmail);
       }
       onLogin();
     } catch (err: unknown) {
@@ -68,11 +69,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label className="form-label">כתובת אימייל</label>
+            <label className="form-label">שם משתמש או אימייל</label>
             <input
               className="input"
-              type="email"
-              placeholder="your@email.com"
+              type="text"
+              placeholder="oren או your@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

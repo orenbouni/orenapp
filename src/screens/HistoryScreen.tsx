@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { DEMO_MODE, localGetWorkouts, localGetAllMeals, localGetAllSupplements } from '../localStore';
-import { getUserWorkoutLogs, getUserMealLogs, getUserSupplementLogs, type WorkoutLog, type MealLog, type SupplementLog } from '../firebase';
+import { DEMO_MODE, localGetWorkouts, localGetAllMeals, localGetAllSupplements, localSaveWorkout } from '../localStore';
+import { getUserWorkoutLogs, getUserMealLogs, getUserSupplementLogs, saveWorkoutLog, type WorkoutLog, type MealLog, type SupplementLog, Timestamp } from '../firebase';
 import type { User } from '../firebase';
 import { format, parseISO, subDays } from 'date-fns';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
+import { workoutA, workoutB } from '../data/training';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
@@ -17,6 +18,15 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'training' | 'meals'>('overview');
   const [selectedExercise, setSelectedExercise] = useState<string>('');
   const [loading, setLoading] = useState(true);
+
+  // Add Past Workout modal state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [pastDate, setPastDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [pastTime, setPastTime] = useState(format(new Date(), 'HH:mm'));
+  const [pastType, setPastType] = useState<'A' | 'B'>('A');
+  const [pastWeights, setPastWeights] = useState<Record<string, number>>({});
+  const [pastReps, setPastReps] = useState<Record<string, number>>({});
+  const [savingPast, setSavingPast] = useState(false);
 
   useEffect(() => {
     if (DEMO_MODE) {
@@ -71,13 +81,71 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
     scales: { x: { grid: { color: '#1e3a5f' }, ticks: { color: '#94a3b8' } }, y: { grid: { color: '#1e3a5f' }, ticks: { color: '#94a3b8' } } },
   };
 
+  const handleSavePastWorkout = async () => {
+    setSavingPast(true);
+    const template = pastType === 'A' ? workoutA : workoutB;
+    try {
+      const exercises = template.exercises.map((ex) => ({
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        sets: ex.sets.map((s, i) => {
+          const key = `${ex.id}_${i}`;
+          const w = pastWeights[key] || 0;
+          const r = pastReps[key] || s.reps;
+          return {
+            setIndex: i,
+            weight: w,
+            reps: r,
+            repsMin: r,
+            repsMax: r,
+            type: s.type,
+            toFailure: s.toFailure,
+            completed: w > 0 || r > 0,
+          };
+        }),
+      }));
+
+      const logData = {
+        uid: user.uid,
+        workoutType: pastType,
+        date: pastDate,
+        completionTime: pastTime,
+        exercises,
+        completed: true,
+      };
+
+      if (DEMO_MODE) {
+        localSaveWorkout({ ...logData, createdAt: Date.now() });
+        setWorkoutLogs(localGetWorkouts() as unknown as WorkoutLog[]);
+      } else {
+        await saveWorkoutLog({ ...logData, createdAt: Timestamp.now() });
+      }
+
+      // Reset state and close modal
+      setIsModalOpen(false);
+      setPastWeights({});
+      setPastReps({});
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingPast(false);
+    }
+  };
+
   if (loading) return <div className="loading-screen" style={{ height: 'auto', minHeight: 300 }}><div className="spinner" /></div>;
+
+  const currentTemplate = pastType === 'A' ? workoutA : workoutB;
 
   return (
     <div className="fade-in">
-      <div className="page-header">
-        <h1 className="page-title">📊 היסטוריה והתקדמות</h1>
-        <p className="page-subtitle">{DEMO_MODE ? 'נשמר מקומית במכשיר זה' : 'מסונכרן בין כל המכשירים'}</p>
+      <div className="page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 className="page-title">📊 היסטוריה והתקדמות</h1>
+          <p className="page-subtitle">{DEMO_MODE ? 'נשמר מקומית במכשיר זה' : 'מסונכרן בין כל המכשירים'}</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+          ➕ הוסף אימון עבר
+        </button>
       </div>
 
       <div className="grid-3" style={{ marginBottom: 24 }}>
@@ -119,7 +187,10 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
                     <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--accent-blue-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'var(--accent-blue-light)', fontSize: 14 }}>{log.workoutType}</div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>אימון {log.workoutType}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{format(parseISO(log.date), 'dd/MM/yyyy')} • {done}/{totalSets} סטים</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {format(parseISO(log.date), 'dd/MM/yyyy')}
+                        {log.completionTime && ` בשעה ${log.completionTime}`} • {done}/{totalSets} סטים
+                      </div>
                     </div>
                     <span className={`badge ${log.completed ? 'badge-green' : 'badge-orange'}`}>{log.completed ? '✓ הושלם' : '◑ חלקי'}</span>
                   </div>
@@ -167,6 +238,83 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
             );
           })}
         </>
+      )}
+
+      {/* Add Past Workout Modal */}
+      {isModalOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div className="card fade-in" style={{ width: '100%', maxWidth: 500, maxHeight: '90vh', overflowY: 'auto', background: 'var(--bg-card)', padding: '24px 20px', direction: 'rtl' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>➕ הוספת אימון עבר ידני</h2>
+              <button style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 18 }} onClick={() => setIsModalOpen(false)}>✕</button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>תאריך:</label>
+                  <input type="date" className="input" value={pastDate} onChange={(e) => setPastDate(e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>שעה:</label>
+                  <input type="time" className="input" value={pastTime} onChange={(e) => setPastTime(e.target.value)} />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>סוג אימון:</label>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button className={`btn ${pastType === 'A' ? 'btn-primary' : 'btn-outline'}`} style={{ flex: 1 }} onClick={() => setPastType('A')}>אימון A</button>
+                  <button className={`btn ${pastType === 'B' ? 'btn-primary' : 'btn-outline'}`} style={{ flex: 1 }} onClick={() => setPastType('B')}>אימון B</button>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 8 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 8, color: 'var(--text-secondary)' }}>הזן משקלים וחזרות:</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 280, overflowY: 'auto', paddingLeft: 6 }}>
+                  {currentTemplate.exercises.map((ex) => (
+                    <div key={ex.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{ex.name} ({ex.equipment})</div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {ex.sets.map((set, idx) => {
+                          const key = `${ex.id}_${idx}`;
+                          return (
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+                              <span style={{ color: 'var(--text-muted)', width: 44 }}>סט {idx + 1}:</span>
+                              <input
+                                type="number"
+                                placeholder='משקל (ק"ג)'
+                                className="input"
+                                style={{ flex: 1, height: 28, padding: '2px 8px', fontSize: 12 }}
+                                value={pastWeights[key] || ''}
+                                onChange={(e) => setPastWeights({ ...pastWeights, [key]: parseFloat(e.target.value) || 0 })}
+                              />
+                              <input
+                                type="number"
+                                placeholder={`חזרות (יעד: ${set.reps})`}
+                                className="input"
+                                style={{ flex: 1, height: 28, padding: '2px 8px', fontSize: 12 }}
+                                value={pastReps[key] || ''}
+                                onChange={(e) => setPastReps({ ...pastReps, [key]: parseInt(e.target.value) || 0 })}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn btn-outline" onClick={() => setIsModalOpen(false)}>ביטול</button>
+              <button className="btn btn-primary" onClick={handleSavePastWorkout} disabled={savingPast}>
+                {savingPast ? 'שומר...' : 'שמור אימון עבר'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

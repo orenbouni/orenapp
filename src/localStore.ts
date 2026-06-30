@@ -49,6 +49,7 @@ export interface WorkoutLog {
   exercises: ExerciseLog[];
   createdAt: number;
   completed: boolean;
+  completionTime?: string;
 }
 
 export interface MealLogEntry {
@@ -139,4 +140,15 @@ export function localGetSupplementsForDate(date: string): SupplementLog | null {
 
 export function localGetAllSupplements(): SupplementLog[] {
   return lsGet<SupplementLog[]>(SUPP_KEY, []);
+}
+
+// ─── Custom Program helpers ───────────────────────────────────────────────────
+const CUSTOM_PROGRAM_KEY = 'fittrack_custom_program';
+
+export function localSaveCustomProgram(program: any) {
+  lsSet(CUSTOM_PROGRAM_KEY, program);
+}
+
+export function localGetCustomProgram(): any | null {
+  return lsGet<any | null>(CUSTOM_PROGRAM_KEY, null);
 }
