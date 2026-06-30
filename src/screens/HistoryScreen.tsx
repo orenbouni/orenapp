@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { DEMO_MODE, localGetWorkouts, localGetAllMeals, localGetAllSupplements, localSaveWorkout } from '../localStore';
-import { getUserWorkoutLogs, getUserMealLogs, getUserSupplementLogs, saveWorkoutLog, type WorkoutLog, type MealLog, type SupplementLog, Timestamp } from '../firebase';
+import { DEMO_MODE, localGetWorkouts, localGetAllMeals, localGetAllSupplements, localSaveWorkout, localDeleteWorkout } from '../localStore';
+import { getUserWorkoutLogs, getUserMealLogs, getUserSupplementLogs, saveWorkoutLog, deleteWorkoutLog, type WorkoutLog, type MealLog, type SupplementLog, Timestamp } from '../firebase';
 import type { User } from '../firebase';
 import { format, parseISO, subDays } from 'date-fns';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler } from 'chart.js';
@@ -43,6 +43,20 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
       return () => { u1(); u2(); u3(); };
     }
   }, [user.uid]);
+
+  const handleDeleteWorkout = async (id: string) => {
+    if (!confirm('האם אתה בטוח שברצונך למחוק אימון זה מההיסטוריה?')) return;
+    try {
+      if (DEMO_MODE) {
+        localDeleteWorkout(id);
+        setWorkoutLogs(localGetWorkouts() as unknown as WorkoutLog[]);
+      } else {
+        await deleteWorkoutLog(id);
+      }
+    } catch (err) {
+      console.error('Failed to delete workout log:', err);
+    }
+  };
 
   const totalWorkouts = workoutLogs.length;
   const avgMealsPerDay = mealLogs.length > 0
@@ -192,7 +206,26 @@ export const HistoryScreen: React.FC<Props> = ({ user }) => {
                         {log.completionTime && ` בשעה ${log.completionTime}`} • {done}/{totalSets} סטים
                       </div>
                     </div>
-                    <span className={`badge ${log.completed ? 'badge-green' : 'badge-orange'}`}>{log.completed ? '✓ הושלם' : '◑ חלקי'}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className={`badge ${log.completed ? 'badge-green' : 'badge-orange'}`}>{log.completed ? '✓ הושלם' : '◑ חלקי'}</span>
+                      <button
+                        onClick={() => handleDeleteWorkout(log.id!)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--accent-red)',
+                          cursor: 'pointer',
+                          fontSize: 14,
+                          padding: '4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                        title="מחק אימון"
+                      >
+                        🗑️
+                      </button>
+                    </div>
                   </div>
                 );
               })}

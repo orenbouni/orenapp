@@ -90,6 +90,12 @@ export function localGetWorkouts(): WorkoutLog[] {
   return lsGet<WorkoutLog[]>(WORKOUT_KEY, []);
 }
 
+export function localDeleteWorkout(id: string) {
+  const logs = lsGet<WorkoutLog[]>(WORKOUT_KEY, []);
+  const filtered = logs.filter((l) => l.id !== id);
+  lsSet(WORKOUT_KEY, filtered);
+}
+
 // ─── Meal log helpers ─────────────────────────────────────────────────────────
 const MEAL_KEY = 'fittrack_meals';
 

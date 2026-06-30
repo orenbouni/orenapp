@@ -22,6 +22,7 @@ import {
   onSnapshot,
   Timestamp,
   updateDoc,
+  deleteDoc,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -120,6 +121,10 @@ export interface WorkoutLog {
 export const saveWorkoutLog = async (log: Omit<WorkoutLog, 'id'>) => {
   const ref = await addDoc(collection(db, 'workoutLogs'), log);
   return ref.id;
+};
+
+export const deleteWorkoutLog = async (id: string) => {
+  await deleteDoc(doc(db, 'workoutLogs', id));
 };
 
 export const getUserWorkoutLogs = (uid: string, callback: (logs: WorkoutLog[]) => void) => {
