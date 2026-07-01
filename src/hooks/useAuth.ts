@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { isFirebaseConfigured } from '../firebase';
+import { isFirebaseConfigured, auth, onAuthStateChanged, getUserProfile } from '../firebase';
 import type { User, UserProfile } from '../firebase';
 
 
@@ -20,21 +20,19 @@ export function useAuth(): AuthState {
       return;
     }
 
-    // Dynamically use auth only when Firebase is configured
-    import('../firebase').then(({ auth, onAuthStateChanged, getUserProfile }) => {
-      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-        setUser(firebaseUser);
-        if (firebaseUser) {
-          const p = await getUserProfile(firebaseUser.uid);
-          setProfile(p);
-        } else {
-          setProfile(null);
-        }
-        setLoading(false);
-      });
-      return unsubscribe;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setUser(firebaseUser);
+      if (firebaseUser) {
+        const p = await getUserProfile(firebaseUser.uid);
+        setProfile(p);
+      } else {
+        setProfile(null);
+      }
+      setLoading(false);
     });
+    return unsubscribe;
   }, []);
 
   return { user, profile, loading };
 }
+

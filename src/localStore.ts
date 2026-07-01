@@ -96,6 +96,16 @@ export function localDeleteWorkout(id: string) {
   lsSet(WORKOUT_KEY, filtered);
 }
 
+export function localUpdateWorkout(id: string, updates: Partial<WorkoutLog>) {
+  const logs = lsGet<WorkoutLog[]>(WORKOUT_KEY, []);
+  const idx = logs.findIndex((l) => l.id === id);
+  if (idx >= 0) {
+    logs[idx] = { ...logs[idx], ...updates };
+    lsSet(WORKOUT_KEY, logs);
+  }
+}
+
+
 // ─── Meal log helpers ─────────────────────────────────────────────────────────
 const MEAL_KEY = 'fittrack_meals';
 

@@ -28,7 +28,13 @@ const demoUser = {
 function App() {
   const { user: firebaseUser, loading } = useAuth();
   const [screen, setScreen] = useState<Screen>('training');
-  const [customProgram, setCustomProgram] = useState<any | null>(null);
+  const [customProgram, setCustomProgram] = useState<any | null>(() => {
+    if (DEMO_MODE) {
+      return localGetCustomProgram();
+    }
+    const cached = localStorage.getItem('fittrack_custom_program');
+    return cached ? JSON.parse(cached) : null;
+  });
   const [programRefreshTrigger, setProgramRefreshTrigger] = useState(0);
 
   useEffect(() => {
@@ -75,6 +81,11 @@ function App() {
         } else {
           const prog = await getCustomProgram(user.uid);
           setCustomProgram(prog);
+          if (prog) {
+            localStorage.setItem('fittrack_custom_program', JSON.stringify(prog));
+          } else {
+            localStorage.removeItem('fittrack_custom_program');
+          }
         }
       } catch (err) {
         console.error('Error loading custom program:', err);
@@ -82,6 +93,7 @@ function App() {
     };
     loadProgram();
   }, [user, programRefreshTrigger]);
+
 
   const handleLogout = async () => {
     if (!DEMO_MODE) await logout();

@@ -18,7 +18,6 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
   const [exerciseNotes, setExerciseNotes] = useState<Record<string, string>>({}); // exerciseId -> notes
   const [setWeights, setSetWeights] = useState<Record<string, number>>({});
   const [checkedSets, setCheckedSets] = useState<Set<string>>(new Set());
-  const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
   const [restTimer, setRestTimer] = useState<number | null>(null);
   const [restLabel, setRestLabel] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,6 +25,11 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
   const [showGuidelines, setShowGuidelines] = useState(false);
   const [pastLogs, setPastLogs] = useState<(WorkoutLog | LocalWorkoutLog)[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Save Modal States
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [saveDate, setSaveDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [saveTime, setSaveTime] = useState(format(new Date(), 'HH:mm'));
 
   const workout = workoutType === 'A' ? workoutA : workoutB;
 
@@ -49,7 +53,6 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
           setCurrentExercises(active.exercises);
           if (active.setWeights) setSetWeights(active.setWeights);
           if (active.checkedSets) setCheckedSets(new Set(active.checkedSets));
-          if (active.completedExercises) setCompletedExercises(new Set(active.completedExercises));
           if (active.exerciseNotes) setExerciseNotes(active.exerciseNotes);
           return;
         }
@@ -101,7 +104,6 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
       setSetWeights({});
     }
     setCheckedSets(new Set());
-    setCompletedExercises(new Set());
     setExpanded(new Set());
   }, [workoutType, pastLogs, workout]);
 
@@ -113,13 +115,12 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
       exercises: currentExercises,
       setWeights,
       checkedSets: [...checkedSets],
-      completedExercises: [...completedExercises],
       exerciseNotes,
       date: format(new Date(), 'yyyy-MM-dd'),
       completionTime: format(new Date(), 'HH:mm'),
     };
     localStorage.setItem('fittrack_active_workout', JSON.stringify(session));
-  }, [currentExercises, setWeights, checkedSets, completedExercises, exerciseNotes, workoutType]);
+  }, [currentExercises, setWeights, checkedSets, exerciseNotes, workoutType]);
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
@@ -151,8 +152,20 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
   };
 
   const completeExercise = (exerciseId: string) => {
-    setCompletedExercises((prev) => new Set([...prev, exerciseId]));
-    setExpanded((prev) => { const next = new Set(prev); next.delete(exerciseId); return next; });
+    const ex = currentExercises.find((e) => e.id === exerciseId);
+    if (!ex) return;
+    setCheckedSets((prev) => {
+      const next = new Set(prev);
+      ex.sets.forEach((_, i) => {
+        next.add(`${exerciseId}_${i}`);
+      });
+      return next;
+    });
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      next.delete(exerciseId);
+      return next;
+    });
   };
 
   const isExerciseAllChecked = (ex: Exercise) => ex.sets.every((_, i) => checkedSets.has(`${ex.id}_${i}`));
@@ -249,6 +262,12 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
   ).length;
   const progress = totalSets > 0 ? (checkedCount / totalSets) * 100 : 0;
 
+  const openSaveModal = () => {
+    setSaveDate(format(new Date(), 'yyyy-MM-dd'));
+    setSaveTime(format(new Date(), 'HH:mm'));
+    setIsSaveModalOpen(true);
+  };
+
   const handleSaveWorkout = async () => {
     setSaving(true);
     try {
@@ -270,8 +289,8 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
       const logData = {
         uid: user.uid,
         workoutType,
-        date: format(new Date(), 'yyyy-MM-dd'),
-        completionTime: format(new Date(), 'HH:mm'),
+        date: saveDate,
+        completionTime: saveTime,
         exercises,
         completed: progress >= 100,
       };
@@ -283,6 +302,7 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
       }
       localStorage.removeItem('fittrack_active_workout');
       setSaved(true);
+      setIsSaveModalOpen(false);
       setTimeout(() => setSaved(false), 3000);
     } finally {
       setSaving(false);
@@ -290,6 +310,7 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
   };
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 
   return (
     <div className="fade-in">
@@ -300,7 +321,7 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-outline" onClick={() => setShowGuidelines(!showGuidelines)}>📋 דגשים</button>
-          <button className={`btn ${saved ? 'btn-success' : 'btn-primary'}`} onClick={handleSaveWorkout} disabled={saving}>
+          <button className={`btn ${saved ? 'btn-success' : 'btn-primary'}`} onClick={openSaveModal} disabled={saving}>
             {saving ? '⏳' : saved ? '✅ נשמר!' : '💾 שמור אימון'}
           </button>
         </div>
@@ -337,16 +358,15 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
         {currentExercises.map((ex, exIdx) => {
           const isOpen = expanded.has(ex.id);
           const allChecked = isExerciseAllChecked(ex);
-          const isDone = completedExercises.has(ex.id);
           const checkedInEx = ex.sets.filter((_, i) => checkedSets.has(`${ex.id}_${i}`)).length;
 
           return (
             <div key={ex.id} className="card" style={{
-              border: isDone ? '1px solid rgba(16,185,129,0.4)' : allChecked ? '1px solid rgba(59,130,246,0.4)' : '1px solid var(--border)',
+              border: allChecked ? '1px solid rgba(16,185,129,0.4)' : '1px solid var(--border)',
               transition: 'all 0.2s ease',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', userSelect: 'none' }}
-                onClick={() => !isDone && toggleExpand(ex.id)}>
+                onClick={() => toggleExpand(ex.id)}>
                 {ex.spritePos ? (
                   <div style={{
                     width: 56,
@@ -356,11 +376,11 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
                     backgroundSize: '400% 300%',
                     backgroundPosition: ex.spritePos,
                     flexShrink: 0,
-                    border: isDone ? '2px solid var(--accent-green)' : '1px solid var(--border-light)',
+                    border: allChecked ? '2px solid var(--accent-green)' : '1px solid var(--border-light)',
                     position: 'relative',
                     overflow: 'hidden',
                   }}>
-                    {isDone && (
+                    {allChecked && (
                       <div style={{
                         position: 'absolute',
                         inset: 0,
@@ -377,8 +397,8 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
                     )}
                   </div>
                 ) : (
-                  <div style={{ width: 56, height: 56, borderRadius: 10, background: isDone ? 'var(--accent-green-glow)' : 'var(--accent-blue-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>
-                    {isDone ? '✅' : muscleEmoji[ex.muscleGroup] || '💪'}
+                  <div style={{ width: 56, height: 56, borderRadius: 10, background: allChecked ? 'var(--accent-green-glow)' : 'var(--accent-blue-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>
+                    {allChecked ? '✅' : muscleEmoji[ex.muscleGroup] || '💪'}
                   </div>
                 )}
                 <div style={{ flex: 1 }}>
@@ -389,16 +409,16 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
                     {ex.name.includes('סופר') && <span className="badge badge-purple">סופר סט</span>}
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {ex.sets.length} סטים • מנוחה: {ex.restSeconds}s {!isDone && `• ${checkedInEx}/${ex.sets.length} הושלמו`}
+                    {ex.sets.length} סטים • מנוחה: {ex.restSeconds}s • {checkedInEx}/{ex.sets.length} הושלמו
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {isDone && <span style={{ color: 'var(--accent-green)', fontWeight: 700 }}>✓</span>}
-                  {!isDone && <span style={{ color: 'var(--text-muted)', fontSize: 18 }}>{isOpen ? '▲' : '▼'}</span>}
+                  {allChecked && <span style={{ color: 'var(--accent-green)', fontWeight: 700 }}>✓</span>}
+                  <span style={{ color: 'var(--text-muted)', fontSize: 18 }}>{isOpen ? '▲' : '▼'}</span>
                 </div>
               </div>
 
-              {isOpen && !isDone && (
+              {isOpen && (
                 <div style={{ marginTop: 16 }} className="fade-in">
                   <div className="divider" />
                   <div style={{ display: 'grid', gridTemplateColumns: '24px 76px 1fr 76px 36px 28px', gap: 8, padding: '0 4px', marginBottom: 8, fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
@@ -507,6 +527,41 @@ export const TrainingScreen: React.FC<Props> = ({ user, workoutA, workoutB }) =>
             onClick={() => { setRestTimer(null); if (timerRef.current) clearInterval(timerRef.current); }}>✕</button>
         </div>
       )}
+
+      {/* Save Workout Modal */}
+      {isSaveModalOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div className="card fade-in" style={{ width: '100%', maxWidth: 400, background: 'var(--bg-card)', padding: '24px 20px', direction: 'rtl' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>💾 שמירת אימון</h2>
+              <button style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 18 }} onClick={() => setIsSaveModalOpen(false)}>✕</button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+              <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>האם ברצונך לשמור את האימון? באפשרותך לעדכן את תאריך ושעת ביצוע האימון:</p>
+              
+              <div style={{ display: 'flex', gap: 10 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>תאריך:</label>
+                  <input type="date" className="input" value={saveDate} onChange={(e) => setSaveDate(e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>שעה:</label>
+                  <input type="time" className="input" value={saveTime} onChange={(e) => setSaveTime(e.target.value)} />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn btn-outline" onClick={() => setIsSaveModalOpen(false)}>ביטול</button>
+              <button className="btn btn-primary" onClick={handleSaveWorkout} disabled={saving}>
+                {saving ? 'שומר...' : 'אשר ושמור אימון'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+

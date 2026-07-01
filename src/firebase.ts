@@ -127,6 +127,10 @@ export const deleteWorkoutLog = async (id: string) => {
   await deleteDoc(doc(db, 'workoutLogs', id));
 };
 
+export const updateWorkoutLog = async (id: string, updates: Partial<WorkoutLog>) => {
+  await updateDoc(doc(db, 'workoutLogs', id), updates);
+};
+
 export const getUserWorkoutLogs = (uid: string, callback: (logs: WorkoutLog[]) => void) => {
   const q = query(
     collection(db, 'workoutLogs'),
